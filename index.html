@@ -71,7 +71,6 @@ html, body {
     text-align: center;
     font-size: clamp(8px, 1.1vw, 18px);
     overflow-wrap: anywhere;
-    
     line-height: 1.5;
 }
 
@@ -96,7 +95,7 @@ html, body {
 
 /* =======================================
    ボタン共通
-========================================*/   
+======================================== */
 
 button {
     background: rgba(255,255,255,0.2);
@@ -138,9 +137,10 @@ button:focus-visible {
     background: #a52222;
 }
 
-#upBtn{
+#upBtn {
     background: #187a32;
 }
+
 /* ========================================
    テンキー
 ======================================== */
@@ -263,48 +263,43 @@ button:focus-visible {
     display: flex;
     flex-direction: column;
     align-items: center;
-
     gap: 18px;
 }
 
-/* 非表示画面 */
 .modeScreen[hidden] {
     display: none;
 }
 
-/*説明画面*/
+/* 説明画面 */
+
 #explanationText {
     width: 90%;
     max-height: 45dvh;
-
     overflow-y: auto;
-
     padding: 20px;
 
     background: rgba(255,255,255,0.1);
-    
     border: 2px solid white;
     border-radius: 12px;
 
     text-align: left;
-
     font-size: clamp(13px, 1.6vw, 20px);
-    
     line-height: 1.8;
 }
-/*説明内の強調表示*/
+
 #explanationText strong {
     color: yellow;
 }
 
-
 /* スタートボタン */
+
 #startGameBtn,
 #startAfterExplanationBtn {
     background: #168047;
 }
 
 /* 戻るボタン */
+
 #backToModeBtn,
 #backToStartBtn {
     background: #555;
@@ -341,7 +336,6 @@ button:focus-visible {
 
 </div>
 
-
 <!-- ========================================
      中央ゲーム画面
 ======================================== -->
@@ -351,7 +345,6 @@ button:focus-visible {
 <button id="restartBtn">
     Restart
 </button>
-
 
 <!-- ========================================
      右側UI
@@ -399,8 +392,6 @@ button:focus-visible {
 
 </div>
 
-
-
 <!-- ========================================
      モード選択
 ======================================== -->
@@ -408,10 +399,13 @@ button:focus-visible {
 <div id="modeOverlay">
 
     <!-- 画面1：モード選択 -->
+
     <div id="modeSelectScreen" class="modeScreen">
 
-        <h1>お化けをたおせ！<br>
-            分数インベーダー</h1>
+        <h1>
+            お化けをたおせ！<br>
+            分数インベーダー
+        </h1>
 
         <p>ゲームモードを選択してください</p>
 
@@ -425,8 +419,8 @@ button:focus-visible {
 
     </div>
 
-
     <!-- 画面2：開始方法の選択 -->
+
     <div id="modeStartScreen"
          class="modeScreen"
          hidden>
@@ -447,8 +441,8 @@ button:focus-visible {
 
     </div>
 
-
     <!-- 画面3：説明 -->
+
     <div id="modeExplanationScreen"
          class="modeScreen"
          hidden>
@@ -469,7 +463,6 @@ button:focus-visible {
     </div>
 
 </div>
-
 
 <script>
 
@@ -523,6 +516,9 @@ const CONFIG = {
 
 };
 
+// 追加：ゲームクリアの得点
+const CLEAR_SCORE = 2000;
+
 /* ========================================
    ゲーム変数
 ======================================== */
@@ -552,8 +548,13 @@ let keys = {};
 
 let touchStartX = null;
 
-/*現在の難易度
-let currentLevel = 1*/
+/* 現在の難易度
+let currentLevel = 1 */
+
+// 追加：ゲームクリア関連
+let gameClear = false;
+let gameStartTime = 0;
+let clearTime = 0;
 
 /* ========================================
    数学関数
@@ -621,29 +622,17 @@ function getLevelRange(level) {
 
         return {
             min: 10,
-            max: 99
+            max: 25
         };
 
     }
 
     return {
-        min: 100,
-        max: 999
+        min: 10,
+        max: 50
     };
 
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ========================================
    約分問題生成
@@ -653,7 +642,7 @@ function generateReduceFraction(level) {
 
     const range = getLevelRange(level);
 
-    //既約分数を先に生成する
+    // 既約分数を先に生成する
 
     let numerator;
     let denominator;
@@ -671,7 +660,7 @@ function generateReduceFraction(level) {
         gcd(numerator, denominator) !== 1
     );
 
-    //指定桁数の最大公約数を生成
+    // 指定桁数の最大公約数を生成
 
     const multiplier = randomInt(
         range.min,
@@ -692,7 +681,7 @@ function generateReduceFraction(level) {
    通分問題生成
 ======================================== */
 
-//各難易度で使用可能な分母の組を保存
+// 各難易度で使用可能な分母の組を保存
 
 const denominatorPairs = {
     1: [],
@@ -722,11 +711,11 @@ function prepareDenominatorPairs() {
 
                 level = 1;
 
-            } else if (minimum <= 99) {
+            } else if (minimum <= 50) {
 
                 level = 2;
 
-            } else if (minimum <= 999) {
+            } else if (minimum <= 100) {
 
                 level = 3;
 
@@ -767,11 +756,6 @@ function generateCommonFractions(level) {
     };
 
 }
-
-
-
-
-
 
 /* ========================================
    分数描画
@@ -912,14 +896,16 @@ class Enemy {
 
         if (type === "reduce") {
 
-            const data =  generateReduceFraction(this.level);
+            const data =
+                generateReduceFraction(this.level);
 
             this.numerator = data.numerator;
             this.denominator = data.denominator;
 
         } else {
 
-            const data = generateCommonFractions(this.level);
+            const data =
+                generateCommonFractions(this.level);
 
             this.n1 = data.n1;
             this.d1 = data.d1;
@@ -1024,30 +1010,6 @@ class Enemy {
 
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /* ====================================
        通分判定
     ==================================== */
@@ -1093,10 +1055,6 @@ class Enemy {
     }
 
 }
-
-
-
-
 
 /* ========================================
    数字入力
@@ -1167,6 +1125,21 @@ function shootBullet() {
 }
 
 /* ========================================
+   時間表示
+======================================== */
+
+// 追加：クリア時間を分・秒に変換
+
+function formatClearTime(seconds) {
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+
+    return `${minutes}m${remainingSeconds}s`;
+
+}
+
+/* ========================================
    得点
 ======================================== */
 
@@ -1185,7 +1158,13 @@ function changeScore(point, type) {
 
     score += point;
 
-    /*updataLevel();*/
+    // 追加：2000点を超えたらクリア
+    if (
+        score > CLEAR_SCORE &&
+        !gameOver
+    ) {
+        clearGame();
+    }
 
 }
 
@@ -1202,7 +1181,7 @@ function addEffect(text, x, y, color) {
         y,
         color,
         remaining: 1.5
-    
+
     });
 
 }
@@ -1218,6 +1197,7 @@ function handleCollision(enemy, bullet) {
     bullet.dead = true;
 
     // 不正解
+
     if (!result.success) {
 
         changeScore(-CONFIG.penalty);
@@ -1233,15 +1213,17 @@ function handleCollision(enemy, bullet) {
     }
 
     // 正解
+
     let gain = calculatePoint(enemy.y);
 
     if (result.bonus) {
         gain += CONFIG.bonus;
     }
 
-    changeScore(gain);
-
+    // 敵を倒してから得点・クリアを判定
     enemy.dead = true;
+
+    changeScore(gain);
 
     addEffect(
         `+${gain}`,
@@ -1249,8 +1231,8 @@ function handleCollision(enemy, bullet) {
         enemy.y,
         "lime"
     );
-}
 
+}
 
 /* ========================================
    敵生成
@@ -1286,10 +1268,13 @@ function initGame(mode) {
     score = 0;
     lives = CONFIG.lives;
 
-    //currentLevel = 1;
-
     gameOver = false;
     gameStarted = true;
+
+    // 追加：クリア関連の初期化
+    gameClear = false;
+    clearTime = 0;
+    gameStartTime = performance.now();
 
     clearInput();
 
@@ -1303,6 +1288,31 @@ function initGame(mode) {
 }
 
 /* ========================================
+   ゲームクリア
+======================================== */
+
+// 追加：2000点超過で呼び出される
+
+function clearGame() {
+
+    if (!gameStarted || gameOver) return;
+
+    clearTime = Math.floor(
+        (performance.now() - gameStartTime) / 1000
+    );
+
+    gameClear = true;
+    gameOver = true;
+
+    saveScore();
+
+    drawRanking();
+
+    restartBtn.style.display = "block";
+
+}
+
+/* ========================================
    ゲーム終了
 ======================================== */
 
@@ -1312,7 +1322,7 @@ function endGame() {
 
     gameOver = true;
 
-    saveScore(score);
+    saveScore();
 
     drawRanking();
 
@@ -1324,7 +1334,9 @@ function endGame() {
    モード別ランキング
 ======================================== */
 
-//モードごとの保存キー
+// モードごとの保存キー
+// 元のG+L-版のキーを維持
+
 function getScoreKey(mode) {
 
     if (mode === "reduce") {
@@ -1333,10 +1345,10 @@ function getScoreKey(mode) {
 
     return "fractionScoreCommon";
 
-
 }
 
-//指定モードのランキング取得
+// 指定モードのランキング取得
+
 function getScores(mode) {
 
     const key = getScoreKey(mode);
@@ -1357,63 +1369,116 @@ function getScores(mode) {
 
 }
 
+// 変更：スコアとクリア時間を保存
 
-//現在のモードにスコアを保存
-function saveScore(value) {
+function saveScore() {
 
-        const scores = getScores(gameMode);
+    // 旧形式の数値ランキングを変換
+    const scores = getScores(gameMode).map(item => {
 
-        scores.push(value);
+        if (typeof item === "number") {
 
-        scores.sort((a, b) => b - a);
-
-        const topScores = scores.slice(0, 5);
-
-        try {
-
-            localStorage.setItem(
-                getScoreKey(gameMode),
-                JSON.stringify(topScores)
-            );
-
-        } catch {
-
-            // 保存できない場合も終了可能
+            return {
+                score: item,
+                clear: false,
+                time: null
+            };
 
         }
 
+        return item;
+
+    });
+
+    const record = {
+
+        score: score,
+
+        clear: gameClear,
+
+        time: gameClear ? clearTime : null
+
+    };
+
+    scores.push(record);
+
+    // クリア記録を優先
+    // クリア同士はタイムが短い順
+    // 未クリア同士は得点が高い順
+
+    scores.sort((a, b) => {
+
+        if (a.clear && !b.clear) return -1;
+
+        if (!a.clear && b.clear) return 1;
+
+        if (a.clear && b.clear) {
+
+            return a.time - b.time;
+
+        }
+
+        return b.score - a.score;
+
+    });
+
+    const topScores = scores.slice(0, 5);
+
+    try {
+
+        localStorage.setItem(
+            getScoreKey(gameMode),
+            JSON.stringify(topScores)
+        );
+
+    } catch {
+
+        // 保存できない場合も終了可能
+
+    }
+
 }
 
-//両方のランキングを表示
+// 変更：両モードのクリア記録を表示
+
 function drawRanking() {
-
-    const reduceScores = getScores("reduce");
-
-    const commonScores = getScores("common");
-
 
     let html = "";
 
-    //約分ランキング
-    html += "<b>約分TOP5</b><br>";
+    for (const [mode, title] of [
+        ["reduce", "約分TOP5"],
+        ["common", "通分TOP5"]
+    ]) {
 
-    getScores("reduce").forEach((s, i) => {
+        html += `<b>${title}</b><br>`;
 
-        html += `${i + 1}. ${s}<br>`;
+        getScores(mode).forEach((record, i) => {
 
-    });
+            let displayText;
 
-    //ランキング感の余白
-    html += "<br>";
+            if (typeof record === "number") {
 
-    //通分ランキング
-    html += "<b>通分TOP5</b><br>";
+                // 以前のランキングとの互換性
+                displayText = `${record}点`;
 
-    getScores("common").forEach((s, i) => {
+            } else if (record.clear) {
 
-        html += `${i + 1}. ${s}<br>`;
+                displayText =
+                    `クリア（${formatClearTime(record.time)}）`;
 
-    });
+            } else {
+
+                displayText = `${record.score}点`;
+
+            }
+
+            html += `${i + 1}. ${displayText}<br>`;
+
+        });
+
+        html += "<br>";
+
+    }
 
     rankingDisplay.innerHTML = html;
 
@@ -1466,7 +1531,7 @@ function update(dt) {
 
         bullet.update(dt);
 
-        if(bullet.y < 0) {
+        if (bullet.y < 0) {
 
             bullet.dead = true;
 
@@ -1498,13 +1563,15 @@ function update(dt) {
 
             }
 
-            continue
-
+            continue;
         }
- 
+
         // 衝突判定
 
         for (const bullet of bullets) {
+
+            // 追加：クリア・終了後は判定しない
+            if (gameOver) break;
 
             if (
                 bullet.dead ||
@@ -1587,9 +1654,9 @@ function draw() {
         );
 
         ctx.font = "32px Arial";
-        
+
         ctx.fillStyle = "yellow";
-        
+
         ctx.textAlign = "center";
 
         ctx.fillText(
@@ -1668,32 +1735,33 @@ function draw() {
 
     ctx.restore();
 
-    // GAME OVER
+    // 変更：ゲームクリア・ゲームオーバー表示
 
     if (gameOver) {
 
         ctx.save();
 
-        ctx.fillStyle = "red";
-
-        ctx.font = "bold 45px Arial";
-        
         ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillStyle = gameClear ? "lime" : "red";
+        ctx.font = "bold 45px Arial";
 
         ctx.fillText(
-            "GAME OVER",
+            gameClear ? "GAME CLEAR!" : "GAME OVER",
             canvas.width / 2,
-            canvas.height / 2
+            canvas.height / 2 - 100
         );
 
         ctx.fillStyle = "white";
-
         ctx.font = "28px Arial";
 
         ctx.fillText(
-            "Final Score: " + score,
+            gameClear
+                ? `Clear Time: ${formatClearTime(clearTime)}`
+                : `Final Score: ${score}`,
             canvas.width / 2,
-            canvas.height / 2 + 20
+            canvas.height / 2 - 30
         );
 
         ctx.restore();
@@ -1723,7 +1791,7 @@ document.addEventListener("keydown", e => {
 
     }
 
-    //数字入力
+    // 数字入力
 
     if (/^[0-9]$/.test(e.key)) {
 
@@ -1733,7 +1801,7 @@ document.addEventListener("keydown", e => {
 
     }
 
-    //左右移動
+    // 左右移動
 
     if (
         e.key === "ArrowLeft" ||
@@ -1744,7 +1812,7 @@ document.addEventListener("keydown", e => {
 
     }
 
-    //発射
+    // 発射
 
     if (
         (e.key === "Enter" || e.key === "ArrowUp") &&
@@ -1755,7 +1823,7 @@ document.addEventListener("keydown", e => {
 
     }
 
-    //全削除
+    // 全削除
 
     if (
         e.key === "Delete" ||
@@ -1880,11 +1948,11 @@ document.querySelectorAll("[data-num]").forEach(btn => {
 
 document.getElementById("padClear").addEventListener(
     "click",
-     clearInput
+    clearInput
 );
 
 document.getElementById("clearBtn").addEventListener(
-    "click", 
+    "click",
     clearInput
 );
 
@@ -1893,28 +1961,28 @@ document.getElementById("clearBtn").addEventListener(
 ======================================== */
 
 document.getElementById("upBtn").addEventListener(
-    "click", 
+    "click",
     shootBullet
 );
 
 document.getElementById("padFire").addEventListener(
-    "click", 
+    "click",
     shootBullet
 );
 
 /* ========================================
-   ゲーム終了終了ボタン
+   ゲーム終了ボタン
 ======================================== */
 
 document.getElementById("endGameBtn").addEventListener(
-    "click", 
+    "click",
     () => {
-        
-        if(!gameStarted || gameOver) return;
-        
+
+        if (!gameStarted || gameOver) return;
+
         endGame();
 
-    }    
+    }
 );
 
 /* ========================================
@@ -1939,10 +2007,8 @@ const explanationTitle =
 const explanationText =
     document.getElementById("explanationText");
 
-
 // 選択中のモード
 let selectedMode = "reduce";
-
 
 /* ========================================
    画面切り替え
@@ -1960,7 +2026,7 @@ function showMenuScreen(screen) {
 
 /* ========================================
    モード選択
-   ======================================*/
+======================================== */
 
 function selectGameMode(mode) {
 
@@ -1976,8 +2042,6 @@ function selectGameMode(mode) {
     showMenuScreen(modeStartScreen);
 
 }
-
-
 
 /* ========================================
    説明画面
@@ -2014,7 +2078,6 @@ function showExplanation() {
             <p>
                 正解するとポイント獲得！
             </p>
-
         `;
 
     } else {
@@ -2025,7 +2088,8 @@ function showExplanation() {
         explanationText.innerHTML = `
             <p>
                 落ちてくる2つの分数の分母を
-                同じ分母にできる数字の中で<strong>一番小さい数字</strong>
+                同じ分母にできる数字の中で
+                <strong>一番小さい数字</strong>
                 をぶつけよう！
             </p>
 
@@ -2047,7 +2111,6 @@ function showExplanation() {
             <p>
                 正解するとポイント獲得！
             </p>
-
         `;
 
     }
@@ -2070,7 +2133,8 @@ function startSelectedGame() {
    ボタン設定
 ======================================== */
 
-//約分モード
+// 約分モード
+
 document.getElementById("reduceBtn")
     .addEventListener("click", () => {
 
@@ -2078,7 +2142,8 @@ document.getElementById("reduceBtn")
 
     });
 
-//通分モード
+// 通分モード
+
 document.getElementById("commonBtn")
     .addEventListener("click", () => {
 
@@ -2086,19 +2151,23 @@ document.getElementById("commonBtn")
 
     });
 
-//説明を見る
+// 説明を見る
+
 document.getElementById("showExplanationBtn")
     .addEventListener("click", showExplanation);
 
-//スタート
+// スタート
+
 document.getElementById("startGameBtn")
     .addEventListener("click", startSelectedGame);
 
-//説明後のスタート
+// 説明後のスタート
+
 document.getElementById("startAfterExplanationBtn")
     .addEventListener("click", startSelectedGame);
 
-//モード選択へ戻る
+// モード選択へ戻る
+
 document.getElementById("backToModeBtn")
     .addEventListener("click", () => {
 
@@ -2106,7 +2175,8 @@ document.getElementById("backToModeBtn")
 
     });
 
-//説明から戻る
+// 説明から戻る
+
 document.getElementById("backToStartBtn")
     .addEventListener("click", () => {
 
@@ -2129,7 +2199,7 @@ restartBtn.addEventListener("click", () => {
 
     restartBtn.style.display = "none";
 
-    //モード選択画面に戻す
+    // モード選択画面に戻す
     showMenuScreen(modeSelectScreen);
 
     modeOverlay.style.display = "flex";
